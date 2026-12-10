@@ -21,11 +21,10 @@ textarea{min-height:150px;resize:vertical;font-family:ui-monospace,monospace}
 .card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .cardhead{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:center}
 .cardhead strong{overflow-wrap:anywhere}.preview{padding:14px;overflow:auto;min-height:280px}
-.sample{white-space:pre;tab-size:4;font-family:var(--font,monospace);font-size:var(--size,16px);line-height:var(--leading,1.55);font-weight:var(--weight,400);font-style:var(--style,normal)}
+.sample{white-space:pre;tab-size:4;font-family:monospace;font-size:var(--size,16px);line-height:var(--leading,1.55);font-weight:var(--weight,400);font-style:var(--style,normal)}
 .tag{font-size:.75rem;color:var(--muted)}
 .small{font-size:.82rem;color:var(--muted)}
 code{font-family:ui-monospace,monospace}
-@font-face{font-family:"UserFont0";src:local("UserFont0")}
 @media(max-width:560px){main{padding:12px}.panel{padding:11px}.preview{min-height:230px}}
 </style>
 </head>
@@ -111,7 +110,7 @@ print(f"{x} -> {O} => {I}")
    const family='UploadedFont'+loaded.length+'_'+Date.now();
    const url=URL.createObjectURL(file);
    const face=new FontFace(family,`url("${url}")`);
-   try{await face.load();document.fonts.add(face);loaded.push({name:file.name,family:`"${family}"`});}
+   try{await face.load();document.fonts.add(face);loaded.push({name:file.name,family:`"${family}"`,face});}
    catch(e){alert('无法加载字体：'+file.name+'\n'+e.message);}
   }
   input.value='';render();
@@ -120,8 +119,7 @@ print(f"{x} -> {O} => {I}")
  [size,leading,weight].forEach(el=>el.addEventListener('input',update));
  document.querySelector('#addSample').addEventListener('click',()=>{source.value=sample;update();});
  document.querySelector('#clear').addEventListener('click',()=>{
-  loaded.splice(0).forEach(item=>{});
-  // FontFace objects are retained by the document until the page is closed; remove preview entries.
+  loaded.splice(0).forEach(item=>document.fonts.delete(item.face));
   render();
  });
  render();
