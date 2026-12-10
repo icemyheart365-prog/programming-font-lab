@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>编程字体实验室</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f6fa;--panel:#fff;--ink:#18202c;--muted:#667085;--line:#d8deea;--accent:#3867d6}
+@media(prefers-color-scheme:dark){:root{--bg:#10141c;--panel:#191f2b;--ink:#e8edf6;--muted:#a4afc0;--line:#30394a;--accent:#8aaaff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1200px;margin:auto;padding:18px}h1{font-size:1.55rem;margin:0 0 5px}p{margin:5px 0 14px;color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end}
+label{display:block;font-size:.88rem;color:var(--muted);margin-bottom:5px}
+input,select,button,textarea{font:inherit;color:var(--ink)}
+input[type=file],input[type=number],select,textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:8px;background:var(--panel)}
+input[type=range]{width:100%}button{border:0;border-radius:9px;background:var(--accent);color:white;padding:9px 13px;cursor:pointer}
+button.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}
+textarea{min-height:150px;resize:vertical;font-family:ui-monospace,monospace}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:12px}
+.card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.cardhead{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:center}
+.cardhead strong{overflow-wrap:anywhere}.preview{padding:14px;overflow:auto;min-height:280px}
+.sample{white-space:pre;tab-size:4;font-family:var(--font,monospace);font-size:var(--size,16px);line-height:var(--leading,1.55);font-weight:var(--weight,400);font-style:var(--style,normal)}
+.tag{font-size:.75rem;color:var(--muted)}
+.small{font-size:.82rem;color:var(--muted)}
+code{font-family:ui-monospace,monospace}
+@font-face{font-family:"UserFont0";src:local("UserFont0")}
+@media(max-width:560px){main{padding:12px}.panel{padding:11px}.preview{min-height:230px}}
+</style>
+</head>
+<body>
+<main>
+<h1>编程字体实验室</h1>
+<p>在本机浏览器中加载字体并比较代码显示效果。字体文件只在当前页面使用，不会上传。</p>
+
+<section class="panel">
+ <div class="controls">
+  <div><label for="files">添加字体文件（可多选）</label><input id="files" type="file" accept=".ttf,.otf,.woff,.woff2" multiple></div>
+  <div><label for="size">字号：<span id="sizeVal">16</span> px</label><input id="size" type="range" min="10" max="32" value="16"></div>
+  <div><label for="leading">行高：<span id="leadingVal">1.55</span></label><input id="leading" type="range" min="1" max="2.2" step=".05" value="1.55"></div>
+  <div><label for="weight">字重</label><select id="weight"><option value="400">Regular 400</option><option value="500">Medium 500</option><option value="600">SemiBold 600</option><option value="700">Bold 700</option></select></div>
+ </div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+  <button id="addSample" class="secondary" type="button">恢复示例代码</button>
+  <button id="clear" class="secondary" type="button">清除已加载字体</button>
+ </div>
+</section>
+
+<section class="panel">
+ <label for="source">测试代码（编辑后会同步更新所有预览）</label>
+ <textarea id="source" spellcheck="false"># Python
+class FontTest:
+    def __init__(self, value: int = 0):
+        self.value = value
+
+    def compare(self, other: int) -> bool:
+        return self.value != other
+
+x = 0
+O = "O"
+l = 1
+I = "I"
+print(f"{x} -> {O} => {I}")
+
+# Operators / punctuation
+!=  ==  ===  !==  <=  >=
+->  =>  <=>  <->  ::  :=
+{}  []  ()  <>  /\  \\
+</textarea>
+ <p class="small">提示：字体连字是否生效，取决于字体自身的 OpenType 特性及浏览器的文本整形支持。</p>
+</section>
+
+<h2 style="font-size:1.15rem">字体对比</h2>
+<div id="cards" class="cards"></div>
+<p class="small">注意：浏览器会按字体文件实际支持的字重显示；选择较粗字重时，若字体没有对应字重，浏览器可能进行合成。</p>
+</main>
+<script>
+(() => {
+ const input=document.querySelector('#files'), cards=document.querySelector('#cards');
+ const source=document.querySelector('#source'), size=document.querySelector('#size'), leading=document.querySelector('#leading'), weight=document.querySelector('#weight');
+ const loaded=[];
+ const sample=source.value;
+ function update(){
+  document.querySelector('#sizeVal').textContent=size.value;
+  document.querySelector('#leadingVal').textContent=Number(leading.value).toFixed(2);
+  document.documentElement.style.setProperty('--size',size.value+'px');
+  document.documentElement.style.setProperty('--leading',leading.value);
+  document.documentElement.style.setProperty('--weight',weight.value);
+  document.querySelectorAll('.sample').forEach(el=>el.textContent=source.value);
+ }
+ function render(){
+  cards.innerHTML='';
+  const items=[{name:'系统等宽字体（基准）',family:'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'},...loaded];
+  items.forEach((item,i)=>{
+   const card=document.createElement('article');card.className='card';
+   const head=document.createElement('div');head.className='cardhead';
+   const name=document.createElement('strong');name.textContent=item.name;
+   const tag=document.createElement('span');tag.className='tag';tag.textContent=i===0?'基准':'已加载';
+   head.append(name,tag);
+   const preview=document.createElement('div');preview.className='preview';
+   const pre=document.createElement('pre');pre.className='sample';pre.style.fontFamily=item.family;pre.textContent=source.value;
+   preview.append(pre);card.append(head,preview);cards.append(card);
+  });
+  update();
+ }
+ input.addEventListener('change',async()=>{
+  for(const file of input.files){
+   const ext=(file.name.split('.').pop()||'').toLowerCase();
+   if(!['ttf','otf','woff','woff2'].includes(ext))continue;
+   const family='UploadedFont'+loaded.length+'_'+Date.now();
+   const url=URL.createObjectURL(file);
+   const face=new FontFace(family,`url("${url}")`);
+   try{await face.load();document.fonts.add(face);loaded.push({name:file.name,family:`"${family}"`});}
+   catch(e){alert('无法加载字体：'+file.name+'\n'+e.message);}
+  }
+  input.value='';render();
+ });
+ source.addEventListener('input',update);
+ [size,leading,weight].forEach(el=>el.addEventListener('input',update));
+ document.querySelector('#addSample').addEventListener('click',()=>{source.value=sample;update();});
+ document.querySelector('#clear').addEventListener('click',()=>{
+  loaded.splice(0).forEach(item=>{});
+  // FontFace objects are retained by the document until the page is closed; remove preview entries.
+  render();
+ });
+ render();
+})();
+</script>
+</body>
+</html>
